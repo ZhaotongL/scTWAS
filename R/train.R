@@ -134,6 +134,7 @@ train_sctwas <- function(
 
     if (crossval > 0) {
       set.seed(seed + 100 + j)
+      # set.seed(123) you can use this for reproducibility in the paper
       for (i in seq_len(crossval)) {
         idx_test <- which(folds == i)
         idx_train <- setdiff(seq_len(N), idx_test)
@@ -187,9 +188,9 @@ train_sctwas <- function(
 
       # CV performance: weighted regression, mirroring the script
       if (!is.na(stats::sd(cv_calls)) && stats::sd(cv_calls) != 0) {
-        reg1 <- summary(stats::lm(pheno_sct[sample_idx, "rc"] ~ pheno_sct[sample_idx, "s"] + cv_calls - 1,
+        reg1 <- summary(stats::lm(pheno_sct[sample_idx, "rc"] ~ pheno_sct[sample_idx, "s"] + cv_calls[sample_idx] - 1,
                                   weights = pheno_sct[sample_idx, "w"]^2))
-        reg2 <- summary(stats::lm(pheno_sct[sample_idx, "rc"] - reg1$coefficients[1, 1] * pheno_sct[sample_idx, "s"] ~ cv_calls - 1,
+        reg2 <- summary(stats::lm(pheno_sct[sample_idx, "rc"] - reg1$coefficients[1, 1] * pheno_sct[sample_idx, "s"] ~ cv_calls[sample_idx] - 1,
                                   weights = pheno_sct[sample_idx, "w"]^2))
         cv_performance[1, j] <- reg2$adj.r.squared
         cv_performance[2, j] <- reg2$coefficients[1, 4]
@@ -204,6 +205,7 @@ train_sctwas <- function(
     cov_all <- cbind(1 * s_all * w_all)
     if (!is.null(covar_mat)) cov_all <- cbind(cov_all, covar_mat * (s_all * w_all))
 
+    # set.seed(1) # you can add this for reproducibility in the paper
     fit_all <- fit_enet_weights(
       genos = genos$bed * (s_all * w_all),
       pheno = as.matrix(y_all),
